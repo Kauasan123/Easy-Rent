@@ -7,13 +7,61 @@ async function main() {
 
     const hashSenha = async (senha) => bcrypt.hash(senha, 10);
 
+    const dataUTC = (dias) => {
+        const hoje = new Date();
+
+        return new Date(Date.UTC(
+            hoje.getUTCFullYear(),
+            hoje.getUTCMonth(),
+            hoje.getUTCDate() + dias
+        ));
+    };
+
+    const criarPeriodosDisponibilidade = () => [
+        { inicio: dataUTC(3), fim: dataUTC(17) },
+        { inicio: dataUTC(35), fim: dataUTC(49) },
+        { inicio: dataUTC(67), fim: dataUTC(81) }
+    ];
+
+    const reservasConfirmadasPorImovel = new Map();
+
+    const calcularDatasReserva = (dados, indice) => {
+        const inicioOriginal = Date.parse(`${dados.inicio}T00:00:00Z`);
+        const fimOriginal = Date.parse(`${dados.fim}T00:00:00Z`);
+
+        const noites = Math.round(
+            (fimOriginal - inicioOriginal) / (1000 * 60 * 60 * 24)
+        );
+
+        let diasInicio;
+
+        if (dados.status === 'Finalizado') {
+            diasInicio = -(60 + indice * 2);
+        } else if (dados.status === 'Cancelada') {
+            diasInicio = -(20 + indice * 2);
+        } else if (dados.status === 'Confirmada') {
+            const ordem = reservasConfirmadasPorImovel.get(dados.imovelId) || 0;
+
+            reservasConfirmadasPorImovel.set(dados.imovelId, ordem + 1);
+
+            diasInicio = 5 + ordem * 32;
+        } else {
+            diasInicio = 8;
+        }
+
+        return {
+            inicio: dataUTC(diasInicio),
+            fim: dataUTC(diasInicio + noites)
+        };
+    };
+
     // ==================== USUÁRIOS ====================
 
     const usuarioNovo = await prisma.usuario.upsert({
         where: { email: 'usuario1@gmail.com' },
         update: {
             nome: 'Kauã Neves',
-            senha: await hashSenha ('usuario1')
+            senha: await hashSenha('usuario1')
         },
         create: {
             nome: 'Kauã Neves',
@@ -138,13 +186,6 @@ async function main() {
 
             usuarioId: kaua.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-12'), fim: new Date('2026-09-25') },
-                { inicio: new Date('2026-10-05'), fim: new Date('2026-10-18') },
-                { inicio: new Date('2026-11-01'), fim: new Date('2026-11-14') },
-                { inicio: new Date('2026-12-05'), fim: new Date('2026-12-18') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=600',
                 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=600',
@@ -173,13 +214,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: ana.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-15'), fim: new Date('2026-09-28') },
-                { inicio: new Date('2026-10-10'), fim: new Date('2026-10-23') },
-                { inicio: new Date('2026-11-05'), fim: new Date('2026-11-18') },
-                { inicio: new Date('2026-12-10'), fim: new Date('2026-12-23') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
@@ -211,13 +245,6 @@ async function main() {
 
             usuarioId: ana.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-18'), fim: new Date('2026-10-01') },
-                { inicio: new Date('2026-10-15'), fim: new Date('2026-10-28') },
-                { inicio: new Date('2026-11-12'), fim: new Date('2026-11-25') },
-                { inicio: new Date('2026-12-12'), fim: new Date('2026-12-26') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600',
                 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=600',
@@ -245,13 +272,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: carlos.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-20'), fim: new Date('2026-10-03') },
-                { inicio: new Date('2026-10-18'), fim: new Date('2026-10-31') },
-                { inicio: new Date('2026-11-15'), fim: new Date('2026-11-28') },
-                { inicio: new Date('2026-12-15'), fim: new Date('2026-12-28') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600',
@@ -281,13 +301,6 @@ async function main() {
             vagas: 2,
 
             usuarioId: carlos.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-13'), fim: new Date('2026-09-26') },
-                { inicio: new Date('2026-10-08'), fim: new Date('2026-10-21') },
-                { inicio: new Date('2026-11-03'), fim: new Date('2026-11-16') },
-                { inicio: new Date('2026-12-01'), fim: new Date('2026-12-14') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?w=600',
@@ -320,13 +333,6 @@ async function main() {
 
             usuarioId: mariana.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-16'), fim: new Date('2026-09-29') },
-                { inicio: new Date('2026-10-12'), fim: new Date('2026-10-25') },
-                { inicio: new Date('2026-11-08'), fim: new Date('2026-11-21') },
-                { inicio: new Date('2026-12-08'), fim: new Date('2026-12-21') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600',
                 'https://images.unsplash.com/photo-1551361415-69c87624334f?w=600',
@@ -350,13 +356,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: mariana.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-11'), fim: new Date('2026-09-24') },
-                { inicio: new Date('2026-10-03'), fim: new Date('2026-10-16') },
-                { inicio: new Date('2026-11-01'), fim: new Date('2026-11-14') },
-                { inicio: new Date('2026-12-02'), fim: new Date('2026-12-15') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1480074568708-e7b720bb3f09?w=600',
@@ -385,13 +384,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: lucas.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-22'), fim: new Date('2026-10-05') },
-                { inicio: new Date('2026-10-20'), fim: new Date('2026-11-02') },
-                { inicio: new Date('2026-11-18'), fim: new Date('2026-12-01') },
-                { inicio: new Date('2026-12-15'), fim: new Date('2026-12-28') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?w=600',
@@ -423,13 +415,6 @@ async function main() {
 
             usuarioId: fernanda.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-14'), fim: new Date('2026-09-27') },
-                { inicio: new Date('2026-10-10'), fim: new Date('2026-10-23') },
-                { inicio: new Date('2026-11-05'), fim: new Date('2026-11-18') },
-                { inicio: new Date('2026-12-06'), fim: new Date('2026-12-19') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?w=600',
                 'https://images.unsplash.com/photo-1505843513577-22bb7d21e455?w=600',
@@ -458,13 +443,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: fernanda.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-17'), fim: new Date('2026-09-30') },
-                { inicio: new Date('2026-10-14'), fim: new Date('2026-10-27') },
-                { inicio: new Date('2026-11-10'), fim: new Date('2026-11-23') },
-                { inicio: new Date('2026-12-03'), fim: new Date('2026-12-16') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=600',
@@ -496,13 +474,6 @@ async function main() {
 
             usuarioId: roberto.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-19'), fim: new Date('2026-10-02') },
-                { inicio: new Date('2026-10-17'), fim: new Date('2026-10-30') },
-                { inicio: new Date('2026-11-13'), fim: new Date('2026-11-26') },
-                { inicio: new Date('2026-12-11'), fim: new Date('2026-12-24') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=600',
                 'https://images.unsplash.com/photo-1513584684374-8bab748fbf90?w=600',
@@ -531,13 +502,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: roberto.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-12'), fim: new Date('2026-09-25') },
-                { inicio: new Date('2026-10-07'), fim: new Date('2026-10-20') },
-                { inicio: new Date('2026-11-02'), fim: new Date('2026-11-15') },
-                { inicio: new Date('2026-12-05'), fim: new Date('2026-12-18') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=600',
@@ -570,13 +534,6 @@ async function main() {
 
             usuarioId: kaua.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-25'), fim: new Date('2026-10-08') },
-                { inicio: new Date('2026-10-22'), fim: new Date('2026-11-04') },
-                { inicio: new Date('2026-11-20'), fim: new Date('2026-12-03') },
-                { inicio: new Date('2026-12-15'), fim: new Date('2026-12-28') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600',
                 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600',
@@ -606,13 +563,6 @@ async function main() {
 
             usuarioId: lucas.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-21'), fim: new Date('2026-10-04') },
-                { inicio: new Date('2026-10-19'), fim: new Date('2026-11-01') },
-                { inicio: new Date('2026-11-16'), fim: new Date('2026-11-29') },
-                { inicio: new Date('2026-12-12'), fim: new Date('2026-12-25') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=600',
                 'https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=600',
@@ -641,13 +591,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: carlos.id,
-
-            periodos: [
-                { inicio: new Date('2026-09-13'), fim: new Date('2026-09-26') },
-                { inicio: new Date('2026-10-09'), fim: new Date('2026-10-22') },
-                { inicio: new Date('2026-11-04'), fim: new Date('2026-11-17') },
-                { inicio: new Date('2026-12-07'), fim: new Date('2026-12-20') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1600210492493-0946911123ea?w=600',
@@ -681,13 +624,6 @@ async function main() {
 
             usuarioId: ana.id,
 
-            periodos: [
-                { inicio: new Date('2026-09-18'), fim: new Date('2026-10-01') },
-                { inicio: new Date('2026-10-15'), fim: new Date('2026-10-28') },
-                { inicio: new Date('2026-11-11'), fim: new Date('2026-11-24') },
-                { inicio: new Date('2026-12-08'), fim: new Date('2026-12-21') },
-            ],
-
             imagens: [
                 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=600',
                 'https://images.unsplash.com/photo-1600047509782-20d39509f26d?w=600',
@@ -713,10 +649,6 @@ async function main() {
             vagas: 1,
 
             usuarioId: leticia.id,
-
-            periodos: [
-                { inicio: new Date('2026-12-05'), fim: new Date('2026-12-31') },
-            ],
 
             imagens: [
                 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
@@ -774,10 +706,7 @@ async function main() {
                 },
 
                 periodos: {
-                    create: dados.periodos.map(p => ({
-                        inicio: p.inicio,
-                        fim: p.fim
-                    }))
+                    create: criarPeriodosDisponibilidade()
                 }
             }
         });
@@ -1033,13 +962,16 @@ async function main() {
 
     const reservasCriadas = [];
 
-    for (const dados of reservasData) {
+    for (let i = 0; i < reservasData.length; i++) {
+
+        const dados = reservasData[i];
+        const datas = calcularDatasReserva(dados, i);
 
         const reserva = await prisma.reserva.create({
             data: {
                 codigo: dados.codigo,
-                inicio: new Date(dados.inicio),
-                fim: new Date(dados.fim),
+                inicio: datas.inicio,
+                fim: datas.fim,
                 hospedes: dados.hospedes,
                 status: dados.status,
                 imovelId: dados.imovelId,
@@ -1204,6 +1136,10 @@ async function main() {
 
         if (reserva.status !== 'Finalizado') {
             continue;
+        }
+
+        if (indiceAvaliacao >= comentarios.length) {
+            break;
         }
 
         await prisma.avaliacao.create({

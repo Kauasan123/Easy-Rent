@@ -66,18 +66,9 @@ const HeaderLogado = () => {
                 <div className='flex flex-row items-center gap-10'>
                     <div className='flex flex-row gap-8 font-medium text-[1.125rem] text-preto-texto-principal'>
                         <Link to="/principal" className='hover:text-beje-principal transition-colors'>Home</Link>
-                        <Link to="/#Sobre" className='hover:text-beje-principal transition-colors'>Sobre</Link>
-                        <div className='relative'>
-                            <button onClick={() => setIsMenuOpen(!isMenuOpen)} className='flex items-center gap-0.5 hover:text-beje-principal transition-colors'>
-                                Serviços <Icons.LuChevronDown size={16} className={`transition-transform duration-300 ${isMenuOpen ? 'rotate-180' : ''}`} />
-                            </button>
-                            {isMenuOpen && (
-                                <div className='absolute top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-2 z-50'>
-                                    <Link to="/#Alugar" className='block px-4 py-2 hover:bg-gray-100'>Alugar um imóvel</Link>
-                                    <Link to="/#Anunciar" className='block px-4 py-2 hover:bg-gray-100'>Anunciar imóvel</Link>
-                                </div>
-                            )}
-                        </div>
+                        <Link to="/principal#Contatos" className='hover:text-beje-principal transition-colors'>
+                            Sobre
+                        </Link>
                         <Link to="/VerReservas" className='hover:text-beje-principal transition-colors'>Minhas Reservas</Link>
                         <Link to="#Contatos" className='hover:text-beje-principal transition-colors'>Contatos</Link>
                     </div>
@@ -85,7 +76,7 @@ const HeaderLogado = () => {
                     {/* Usuário Logado */}
                     <div className='flex items-center gap-3'>
                         <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-beje-principal shrink-0">
-                            <AvatarUsuario nome={usuarioNome} src={usuarioAvatar} className="h-full w-full"/>
+                            <AvatarUsuario nome={usuarioNome} src={usuarioAvatar} className="h-full w-full" />
                         </div>
 
                         <div className='flex flex-col leading-tight'>
