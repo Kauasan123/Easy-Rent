@@ -1,10 +1,41 @@
 const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
 async function main() {
 
+    const hashSenha = async (senha) => bcrypt.hash(senha, 10);
+
     // ==================== USUÁRIOS ====================
+
+    const usuarioNovo = await prisma.usuario.upsert({
+        where: { email: 'usuario1@gmail.com' },
+        update: {
+            nome: 'Kauã Neves',
+            senha: await hashSenha ('usuario1')
+        },
+        create: {
+            nome: 'Kauã Neves',
+            email: 'usuario1@gmail.com',
+            senha: await hashSenha('usuario1'),
+            telefone: '53 900000001'
+        }
+    });
+
+    const leticia = await prisma.usuario.upsert({
+        where: { email: 'usuario2@gmail.com' },
+        update: {
+            nome: 'Leticia Amarais',
+            senha: await hashSenha('usuario2')
+        },
+        create: {
+            nome: 'Leticia Amarais',
+            email: 'usuario2@gmail.com',
+            senha: await hashSenha('usuario2'),
+            telefone: '53 900000002'
+        }
+    });
 
     const kaua = await prisma.usuario.upsert({
         where: { email: 'Exemploteste@gmail.com' },
@@ -12,7 +43,7 @@ async function main() {
         create: {
             nome: 'Kauã Santos',
             email: 'Exemploteste@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '53 999999999'
         }
     });
@@ -23,7 +54,7 @@ async function main() {
         create: {
             nome: 'Ana Silva',
             email: 'ana.silva@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '51 988887777'
         }
     });
@@ -34,7 +65,7 @@ async function main() {
         create: {
             nome: 'Carlos Souza',
             email: 'carlos.souza@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '54 977776666'
         }
     });
@@ -45,7 +76,7 @@ async function main() {
         create: {
             nome: 'Mariana Costa',
             email: 'mariana.costa@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '51 966665555'
         }
     });
@@ -56,7 +87,7 @@ async function main() {
         create: {
             nome: 'Lucas Pereira',
             email: 'lucas.pereira@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '53 955554444'
         }
     });
@@ -67,7 +98,7 @@ async function main() {
         create: {
             nome: 'Fernanda Lima',
             email: 'fernanda.lima@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '51 944443333'
         }
     });
@@ -78,7 +109,7 @@ async function main() {
         create: {
             nome: 'Roberto Alves',
             email: 'roberto.alves@gmail.com',
-            senha: '1234',
+            senha: await hashSenha('1234'),
             telefone: '54 933332222'
         }
     });
@@ -664,6 +695,36 @@ async function main() {
             ]
         },
 
+        // 17 - Apartamento de demonstração da Leticia
+        {
+            titulo: 'Apartamento da Leticia',
+            tipo: 'apartamento',
+            cidade: 'Pelotas',
+            bairro: 'Centro',
+            preco: 220,
+            capacidade: '2 Pessoas',
+
+            hasWifi: true,
+            hasArCondicionado: true,
+            hasTv: true,
+
+            quartos: 2,
+            banheiros: 1,
+            vagas: 1,
+
+            usuarioId: leticia.id,
+
+            periodos: [
+                { inicio: new Date('2026-12-05'), fim: new Date('2026-12-31') },
+            ],
+
+            imagens: [
+                'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
+                'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=600',
+                'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600',
+            ]
+        },
+
     ];
 
     const imoveisCriados = [];
@@ -936,6 +997,36 @@ async function main() {
             fim: '2026-12-17',
             hospedes: 1,
             status: 'Confirmada'
+        },
+
+        {
+            codigo: 'RES0022',
+            imovelId: imoveisCriados[0].id,
+            hospedeId: leticia.id,
+            inicio: '2026-12-10',
+            fim: '2026-12-13',
+            hospedes: 2,
+            status: 'Confirmada'
+        },
+
+        {
+            codigo: 'RES0023',
+            imovelId: imoveisCriados[2].id,
+            hospedeId: leticia.id,
+            inicio: '2026-12-15',
+            fim: '2026-12-18',
+            hospedes: 2,
+            status: 'Confirmada'
+        },
+
+        {
+            codigo: 'RES0024',
+            imovelId: imoveisCriados[16].id,
+            hospedeId: ana.id,
+            inicio: '2026-12-20',
+            fim: '2026-12-23',
+            hospedes: 2,
+            status: 'Confirmada'
         }
 
     ];
@@ -1107,25 +1198,30 @@ async function main() {
         4.5
     ];
 
-    for (let i = 0; i < reservasCriadas.length; i++) {
+    let indiceAvaliacao = 0;
 
-        const reserva = reservasCriadas[i];
+    for (const reserva of reservasCriadas) {
+
+        if (reserva.status !== 'Finalizado') {
+            continue;
+        }
 
         await prisma.avaliacao.create({
             data: {
-                nota: notas[i],
-                comentario: comentarios[i],
+                nota: notas[indiceAvaliacao],
+                comentario: comentarios[indiceAvaliacao],
                 imovelId: reserva.imovelId,
                 autorId: reserva.hospedeId
             }
         });
+
+        indiceAvaliacao++;
     }
 
-    console.log('✅ Seed concluído!');
-    console.log(`👤 7 usuários criados`);
-    console.log(`🏠 16 imóveis criados e distribuídos entre os usuários`);
+    console.log(`👤 9 usuários criados`);
+    console.log(`🏠 ${imoveisCriados.length} imóveis criados`);
     console.log(`📅 ${reservasCriadas.length} reservas criadas`);
-    console.log(`⭐ ${reservasCriadas.length} avaliações criadas`);
+    console.log(`⭐ ${indiceAvaliacao} avaliações criadas`);
 }
 
 main()

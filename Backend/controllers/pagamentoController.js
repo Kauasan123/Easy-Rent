@@ -562,6 +562,38 @@ const buscarPagamentoPorReserva = async (req, res) => {
     }
 };
 
+const bloquearImovel = async (tx, imovelId) => {
+    const imoveis = await tx.$queryRaw`
+        SELECT id
+        FROM "Imovel"
+        WHERE id = ${imovelId}
+        FOR UPDATE
+    `;
+
+    return imoveis.length > 0;
+};
+
+const verificarConflitoReserva = async (
+    tx,
+    reserva
+) => {
+    const conflito = await tx.reserva.findFirst({
+        where: {
+            imovelId: reserva.imovelId,
+            status: 'Confirmada',
+            inicio: { lt: reserva.fim },
+            fim: { gt: reserva.inicio },
+            id: { not: reserva.id }
+        },
+        select: {
+            id: true,
+            codigo: true
+        }
+    });
+
+    return conflito;
+};
+
 const processarWebhookAsaas = async (req, res) => {
     try {
         const tokenRecebido = req.get('asaas-access-token');
@@ -569,6 +601,7 @@ const processarWebhookAsaas = async (req, res) => {
 
         if (!tokenEsperado) {
             console.error('Token do webhook não configurado.');
+
             return res.status(500).json({
                 erro: 'Configuração do webhook ausente.'
             });
@@ -603,7 +636,7 @@ const processarWebhookAsaas = async (req, res) => {
             });
         }
 
-        const pagamento = await prisma.pagamento.findUnique({
+        const pagamentoInicial = await prisma.pagamento.findUnique({
             where: {
                 asaasPaymentId: payment.id
             },
@@ -612,7 +645,7 @@ const processarWebhookAsaas = async (req, res) => {
             }
         });
 
-        if (!pagamento) {
+        if (!pagamentoInicial) {
             console.error(
                 'Pagamento não encontrado:',
                 payment.id
@@ -629,10 +662,33 @@ const processarWebhookAsaas = async (req, res) => {
             payment.clientPaymentDate ||
             new Date();
 
-        await prisma.$transaction(async (tx) => {
+        const resultado = await prisma.$transaction(async (tx) => {
+
+            const bloqueado = await bloquearImovel(
+                tx,
+                pagamentoInicial.reserva.imovelId
+            );
+
+            if (!bloqueado) {
+                throw new Error('Imóvel não encontrado.');
+            }
+
+            const pagamentoAtual = await tx.pagamento.findUnique({
+                where: {
+                    id: pagamentoInicial.id
+                },
+                include: {
+                    reserva: true
+                }
+            });
+
+            if (!pagamentoAtual) {
+                throw new Error('Pagamento não encontrado.');
+            }
+
             await tx.pagamento.update({
                 where: {
-                    id: pagamento.id
+                    id: pagamentoAtual.id
                 },
                 data: {
                     status: 'Confirmado',
@@ -640,24 +696,71 @@ const processarWebhookAsaas = async (req, res) => {
                 }
             });
 
-            if (pagamento.reserva.status === 'Pendente') {
+            if (pagamentoAtual.reserva.status !== 'Pendente') {
+                return {
+                    conflito: false,
+                    jaProcessada: true
+                };
+            }
+
+            const conflito = await verificarConflitoReserva(
+                tx,
+                pagamentoAtual.reserva
+            );
+
+            if (conflito) {
                 await tx.reserva.update({
                     where: {
-                        id: pagamento.reservaId
+                        id: pagamentoAtual.reservaId
                     },
                     data: {
-                        status: 'Confirmada'
+                        status: 'Cancelada'
                     }
                 });
+
+                return {
+                    conflito: true,
+                    reservaId: pagamentoAtual.reservaId,
+                    reservaConflitanteId: conflito.id
+                };
             }
+
+            await tx.reserva.update({
+                where: {
+                    id: pagamentoAtual.reservaId
+                },
+                data: {
+                    status: 'Confirmada'
+                }
+            });
+
+            return {
+                conflito: false,
+                jaProcessada: false
+            };
         });
+
+        if (resultado.conflito) {
+            console.error(
+                `ATENÇÃO: Pagamento ${payment.id} recebido, mas a reserva ` +
+                `${resultado.reservaId} foi cancelada por conflito com a ` +
+                `reserva ${resultado.reservaConflitanteId}. ` +
+                'É necessário analisar o reembolso no Asaas.'
+            );
+
+            return res.status(200).json({
+                mensagem: 'Pagamento recebido. Reserva cancelada por conflito de datas; é necessário tratar o reembolso.'
+            });
+        }
 
         console.log(
             `Pagamento ${payment.id} confirmado pelo Asaas.`
         );
 
         return res.status(200).json({
-            mensagem: 'Pagamento processado com sucesso.'
+            mensagem: resultado.jaProcessada
+                ? 'Pagamento já processado anteriormente.'
+                : 'Pagamento e reserva confirmados com sucesso.'
         });
 
     } catch (error) {
